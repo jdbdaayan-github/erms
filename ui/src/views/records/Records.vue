@@ -1,112 +1,110 @@
 <template>
   <div class="space-y-6 overflow-hidden">
-    <div class="space-y-6">
-      <header class="flex flex-col md:flex-row md:items-center justify-between gap-4">
-        <div>
-          <h2 class="text-xl font-bold tracking-tight text-slate-900">All Records</h2>
-          <p class="text-xs text-slate-500">Manage and browse your complete electronic records inventory.</p>
+    <header class="flex flex-col md:flex-row md:items-center justify-between gap-4">
+      <div>
+        <h2 class="text-xl font-bold tracking-tight text-slate-900">All Records</h2>
+        <p class="text-xs text-slate-500">Manage and browse your complete electronic records inventory.</p>
+      </div>
+      <div class="flex gap-2">
+        <button class="bg-white border border-slate-200 px-3 py-1.5 rounded-lg text-[10px] font-bold hover:bg-slate-50 transition-colors shadow-sm flex items-center gap-1.5">
+          <Download class="w-3 h-3" /> Export CSV
+        </button>
+        <button @click="isAddModalOpen = true" class="bg-emerald-600 text-white px-3 py-1.5 rounded-lg text-[10px] font-bold hover:bg-emerald-700 transition-colors shadow-sm flex items-center gap-1.5">
+          <Plus class="w-3 h-3" /> New Record
+        </button>
+      </div>
+    </header>
+
+    <DataTable 
+      :data="filteredRecords" 
+      :columns="tableColumns" 
+      id-key="referenceNo"
+    >
+      <template #toolbar>
+        <div class="relative w-full md:w-96">
+          <Search class="absolute left-3 top-2.5 h-4 w-4 text-slate-400" />
+          <input v-model="searchQuery" type="text" placeholder="Search by title or Reference No..." class="block w-full pl-9 pr-3 py-2 border border-slate-200 rounded-lg text-xs focus:ring-emerald-500 focus:border-emerald-500 outline-none transition-colors">
         </div>
-        <div class="flex gap-2">
-          <button class="bg-white border border-slate-200 px-3 py-1.5 rounded-lg text-[10px] font-bold hover:bg-slate-50 transition-colors shadow-sm flex items-center gap-1.5">
-            <Download class="w-3 h-3" /> Export CSV
-          </button>
-          <button @click="isAddModalOpen = true" class="bg-emerald-600 text-white px-3 py-1.5 rounded-lg text-[10px] font-bold hover:bg-emerald-700 transition-colors shadow-sm flex items-center gap-1.5">
-            <Plus class="w-3 h-3" /> New Record
-          </button>
+        <div class="flex gap-2 w-full md:w-auto">
+          <div class="relative flex-1 md:flex-none">
+            <select v-model="filterClassification" class="block w-full pl-3 pr-8 py-2 border border-slate-200 rounded-lg text-xs appearance-none focus:ring-emerald-500 focus:border-emerald-500 bg-white outline-none cursor-pointer">
+              <option value="">All Classifications</option>
+              <option value="Administrative">Administrative</option>
+              <option value="Finance">Finance</option>
+              <option value="Human Resources">Human Resources</option>
+            </select>
+            <Filter class="absolute right-2.5 top-2.5 h-3 w-3 text-slate-400 pointer-events-none" />
+          </div>
+          <div class="relative flex-1 md:flex-none">
+            <select v-model="filterStatus" class="block w-full pl-3 pr-8 py-2 border border-slate-200 rounded-lg text-xs appearance-none focus:ring-emerald-500 focus:border-emerald-500 bg-white outline-none cursor-pointer">
+              <option value="">All Statuses</option>
+              <option value="Active">Active</option>
+              <option value="Archived">Archived</option>
+              <option value="Disposed">Disposed</option>
+            </select>
+            <Filter class="absolute right-2.5 top-2.5 h-3 w-3 text-slate-400 pointer-events-none" />
+          </div>
         </div>
-      </header>
+      </template>
 
-      <DataTable
-        :data="filteredRecords" 
-        :columns="tableColumns" 
-        id-key="referenceNo"
-      >
-        <template #toolbar>
-          <div class="relative w-full md:w-96">
-            <Search class="absolute left-3 top-2.5 h-4 w-4 text-slate-400" />
-            <input v-model="searchQuery" type="text" placeholder="Search by title or Reference No..." class="block w-full pl-9 pr-3 py-2 border border-slate-200 rounded-lg text-xs focus:ring-emerald-500 focus:border-emerald-500 outline-none transition-colors">
-          </div>
-          <div class="flex gap-2 w-full md:w-auto">
-            <div class="relative flex-1 md:flex-none">
-              <select v-model="filterClassification" class="block w-full pl-3 pr-8 py-2 border border-slate-200 rounded-lg text-xs appearance-none focus:ring-emerald-500 focus:border-emerald-500 bg-white outline-none cursor-pointer">
-                <option value="">All Classifications</option>
-                <option value="Administrative">Administrative</option>
-                <option value="Finance">Finance</option>
-                <option value="Human Resources">Human Resources</option>
-              </select>
-              <Filter class="absolute right-2.5 top-2.5 h-3 w-3 text-slate-400 pointer-events-none" />
-            </div>
-            <div class="relative flex-1 md:flex-none">
-              <select v-model="filterStatus" class="block w-full pl-3 pr-8 py-2 border border-slate-200 rounded-lg text-xs appearance-none focus:ring-emerald-500 focus:border-emerald-500 bg-white outline-none cursor-pointer">
-                <option value="">All Statuses</option>
-                <option value="Active">Active</option>
-                <option value="Archived">Archived</option>
-                <option value="Disposed">Disposed</option>
-              </select>
-              <Filter class="absolute right-2.5 top-2.5 h-3 w-3 text-slate-400 pointer-events-none" />
-            </div>
-          </div>
-        </template>
+      <template #bulk-actions="{ selectedIds, clearSelection }">
+        <button @click="handleBulkArchive(selectedIds, clearSelection)" class="bg-white border border-slate-200 text-slate-700 px-3 py-1.5 rounded-lg text-[10px] font-bold hover:bg-slate-50 hover:text-amber-700 transition-colors shadow-sm flex items-center gap-1.5">
+          <Archive class="w-3 h-3" /> Archive Selected
+        </button>
+        <button @click="handleBulkDelete(selectedIds, clearSelection)" class="bg-red-50 border border-red-100 text-red-600 px-3 py-1.5 rounded-lg text-[10px] font-bold hover:bg-red-100 transition-colors shadow-sm flex items-center gap-1.5">
+          <Trash2 class="w-3 h-3" /> Delete Selected
+        </button>
+        <button @click="clearSelection()" class="bg-white border border-slate-200 text-slate-500 px-3 py-1.5 rounded-lg text-[10px] font-bold hover:bg-slate-50 transition-colors shadow-sm">
+          Cancel
+        </button>
+      </template>
 
-        <template #bulk-actions="{ selectedIds, clearSelection }">
-          <button @click="handleBulkArchive(selectedIds, clearSelection)" class="bg-white border border-slate-200 text-slate-700 px-3 py-1.5 rounded-lg text-[10px] font-bold hover:bg-slate-50 hover:text-amber-700 transition-colors shadow-sm flex items-center gap-1.5">
-            <Archive class="w-3 h-3" /> Archive Selected
-          </button>
-          <button @click="handleBulkDelete(selectedIds, clearSelection)" class="bg-red-50 border border-red-100 text-red-600 px-3 py-1.5 rounded-lg text-[10px] font-bold hover:bg-red-100 transition-colors shadow-sm flex items-center gap-1.5">
-            <Trash2 class="w-3 h-3" /> Delete Selected
-          </button>
-          <button @click="clearSelection()" class="bg-white border border-slate-200 text-slate-500 px-3 py-1.5 rounded-lg text-[10px] font-bold hover:bg-slate-50 transition-colors shadow-sm">
-            Cancel
-          </button>
-        </template>
+      <template #cell-referenceNo="{ row }">
+        <div class="text-[10px] text-slate-900 font-mono font-bold">{{ row.referenceNo }}</div>
+      </template>
 
-        <template #cell-referenceNo="{ row }">
-          <div class="text-[10px] text-slate-900 font-mono font-bold">{{ row.referenceNo }}</div>
-        </template>
-
-        <template #cell-title="{ row }">
-          <div class="text-xs font-bold text-slate-900 leading-tight">{{ row.title }}</div>
-          <div class="text-[9px] text-slate-500 mt-1 flex items-center gap-1.5">
-            <span class="font-bold uppercase tracking-wider" :class="row.classification === 'Finance' ? 'text-blue-600' : row.classification === 'Human Resources' ? 'text-amber-600' : 'text-emerald-600'">
-              {{ row.classification }}
-            </span>
-            <span class="text-slate-300">•</span>
-            <span>{{ row.recordSeries }}</span>
-          </div>
-        </template>
-
-        <template #cell-status="{ row }">
-          <span class="inline-flex items-center gap-1.5 text-[10px] font-bold uppercase tracking-wider px-2 py-1 rounded-md bg-slate-50" :class="statusColors[row.status]">
-            <span class="w-1.5 h-1.5 rounded-full" :class="statusDotColors[row.status]"></span>
-            {{ row.status }}
+      <template #cell-title="{ row }">
+        <div class="text-xs font-bold text-slate-900 leading-tight">{{ row.title }}</div>
+        <div class="text-[9px] text-slate-500 mt-1 flex items-center gap-1.5">
+          <span class="font-bold uppercase tracking-wider" :class="row.classification === 'Finance' ? 'text-blue-600' : row.classification === 'Human Resources' ? 'text-amber-600' : 'text-emerald-600'">
+            {{ row.classification }}
           </span>
-        </template>
+          <span class="text-slate-300">•</span>
+          <span>{{ row.recordSeries }}</span>
+        </div>
+      </template>
 
-        <template #cell-dateCreated="{ row }">
-          <div class="text-[10px] text-slate-900 font-medium">{{ row.creationDate }}</div>
-          <div class="text-[9px] text-slate-400 mt-0.5 font-mono">{{ row.fileSize }}</div>
-        </template>
+      <template #cell-status="{ row }">
+        <span class="inline-flex items-center gap-1.5 text-[10px] font-bold uppercase tracking-wider px-2 py-1 rounded-md bg-slate-50" :class="statusColors[row.status || 'Active']">
+          <span class="w-1.5 h-1.5 rounded-full" :class="statusDotColors[row.status || 'Active']"></span>
+          {{ row.status }}
+        </span>
+      </template>
 
-        <template #cell-actions="{ row }">
-          <div class="flex items-center justify-end gap-2 opacity-0 group-hover:opacity-100 transition-opacity">
-            <button @click="openViewPanel(row)" class="p-1.5 text-slate-400 hover:text-emerald-600 hover:bg-emerald-50 rounded transition-colors" title="View Details">
-              <Eye class="w-3.5 h-3.5" />
-            </button>
-            <button class="p-1.5 text-slate-400 hover:text-blue-600 hover:bg-blue-50 rounded transition-colors" title="Edit Record">
-              <Edit2 class="w-3.5 h-3.5" />
-            </button>
-            <button @click="deleteSingleRecord(row.referenceNo)" class="p-1.5 text-slate-400 hover:text-red-600 hover:bg-red-50 rounded transition-colors" title="Delete Record">
-              <Trash2 class="w-3.5 h-3.5" />
-            </button>
-          </div>
-        </template>
-        
-        <template #empty>
-          <Search class="w-6 h-6 mx-auto text-slate-400 mb-2" />
-          <p class="text-slate-600 font-medium text-xs">No records found matching your criteria.</p>
-        </template>
-      </DataTable>
-    </div>
+      <template #cell-dateCreated="{ row }">
+        <div class="text-[10px] text-slate-900 font-medium">{{ row.creationDate }}</div>
+        <div class="text-[9px] text-slate-400 mt-0.5 font-mono">{{ row.fileSize }}</div>
+      </template>
+
+      <template #cell-actions="{ row }">
+        <div class="flex items-center justify-end gap-2 opacity-0 group-hover:opacity-100 transition-opacity">
+          <button @click="openViewPanel(row)" class="p-1.5 text-slate-400 hover:text-emerald-600 hover:bg-emerald-50 rounded transition-colors" title="View Details">
+            <Eye class="w-3.5 h-3.5" />
+          </button>
+          <button class="p-1.5 text-slate-400 hover:text-blue-600 hover:bg-blue-50 rounded transition-colors" title="Edit Record">
+            <Edit2 class="w-3.5 h-3.5" />
+          </button>
+          <button @click="deleteSingleRecord(row.referenceNo)" class="p-1.5 text-slate-400 hover:text-red-600 hover:bg-red-50 rounded transition-colors" title="Delete Record">
+            <Trash2 class="w-3.5 h-3.5" />
+          </button>
+        </div>
+      </template>
+      
+      <template #empty>
+        <Search class="w-6 h-6 mx-auto text-slate-400 mb-2" />
+        <p class="text-slate-600 font-medium text-xs">No records found matching your criteria.</p>
+      </template>
+    </DataTable>
 
     <Teleport to="body">
       <Transition
@@ -117,12 +115,7 @@
         leave-from-class="opacity-100"
         leave-to-class="opacity-0"
       >
-        <div v-if="isAddModalOpen" class="fixed inset-0 z-[300] flex items-center justify-center p-4">
-          <div class="fixed inset-0 bg-slate-900/60 backdrop-blur-sm" @click="isAddModalOpen = false" />
-          <div class="relative w-full max-w-4xl z-10 pointer-events-auto">
-             <AddRecordModal @close="isAddModalOpen = false" />
-          </div>
-        </div>
+        <AddRecordModal v-if="isAddModalOpen" @close="isAddModalOpen = false" />
       </Transition>
 
       <Transition
@@ -155,8 +148,8 @@
                     <span class="text-[10px] px-2 py-0.5 bg-slate-200 text-slate-600 rounded font-mono font-bold tracking-tight">
                       {{ viewedRecord?.referenceNo }}
                     </span>
-                    <span class="inline-flex items-center gap-1.5 text-[9px] font-bold uppercase tracking-wider px-1.5 py-0.5 rounded-md border" :class="statusColors[viewedRecord?.status || '']">
-                      <span class="w-1.5 h-1.5 rounded-full" :class="statusDotColors[viewedRecord?.status || '']"></span>
+                    <span class="inline-flex items-center gap-1.5 text-[9px] font-bold uppercase tracking-wider px-1.5 py-0.5 rounded-md border" :class="statusColors[viewedRecord?.status || 'Active']">
+                      <span class="w-1.5 h-1.5 rounded-full" :class="statusDotColors[viewedRecord?.status || 'Active']"></span>
                       {{ viewedRecord?.status }}
                     </span>
                   </div>
@@ -164,7 +157,7 @@
                   
                   <div class="flex items-center gap-1.5 mt-2 text-[10px] text-slate-500">
                     <UserCircle class="w-3.5 h-3.5 text-slate-400" />
-                    <span>Created by <span class="font-bold text-slate-700">{{ viewedRecord?.createdBy }}</span> on {{ viewedRecord?.creationDate }}</span>
+                    <span>Created by <span class="font-bold text-slate-700">{{ viewedRecord?.author }}</span> on {{ viewedRecord?.creationDate }}</span>
                   </div>
                 </div>
                 
@@ -182,56 +175,59 @@
                 </div>
 
                 <div class="grid grid-cols-2 gap-4 p-5 bg-slate-50 rounded-xl border border-slate-100">
-                  <div class="col-span-2 border-b border-slate-200 pb-2 mb-1">
-                     <h4 class="text-[10px] font-bold text-slate-500 uppercase tracking-widest">General Metadata</h4>
+                  <div class="col-span-2 border-b border-slate-200 pb-2 mb-1 flex items-center justify-between">
+                     <h4 class="text-[10px] font-bold text-slate-500 uppercase tracking-widest">NAP ERMS Metadata</h4>
+                     <span v-if="viewedRecord?.isVital === 'Yes'" class="text-[9px] bg-amber-100 text-amber-700 px-2 py-0.5 rounded uppercase font-bold flex items-center gap-1">
+                        <AlertOctagon class="w-3 h-3" /> Vital Record
+                     </span>
                   </div>
                   <div>
-                    <span class="block text-[10px] font-bold text-slate-400 uppercase tracking-wider mb-1 flex items-center gap-1">
-                      <Briefcase class="w-3 h-3" /> Classification
-                    </span>
+                    <span class="block text-[10px] font-bold text-slate-400 uppercase tracking-wider mb-1 flex items-center gap-1"><Briefcase class="w-3 h-3" /> Classification</span>
                     <span class="text-xs font-bold text-slate-900">{{ viewedRecord?.classification }}</span>
                   </div>
                   <div>
-                    <span class="block text-[10px] font-bold text-slate-400 uppercase tracking-wider mb-1 flex items-center gap-1">
-                      <FolderArchive class="w-3 h-3" /> Record Series
-                    </span>
+                    <span class="block text-[10px] font-bold text-slate-400 uppercase tracking-wider mb-1 flex items-center gap-1"><FolderArchive class="w-3 h-3" /> Record Series</span>
                     <span class="text-xs font-bold text-slate-900">{{ viewedRecord?.recordSeries }}</span>
                   </div>
                   <div>
-                    <span class="block text-[10px] font-bold text-slate-400 uppercase tracking-wider mb-1 flex items-center gap-1">
-                      <Building2 class="w-3 h-3" /> Originating Office
-                    </span>
+                    <span class="block text-[10px] font-bold text-slate-400 uppercase tracking-wider mb-1 flex items-center gap-1"><Building2 class="w-3 h-3" /> Originating Office</span>
                     <span class="text-xs font-bold text-slate-900">{{ viewedRecord?.originatingOffice }}</span>
                   </div>
                   <div>
-                    <span class="block text-[10px] font-bold text-slate-400 uppercase tracking-wider mb-1 flex items-center gap-1 text-red-500">
-                      <ShieldAlert class="w-3 h-3" /> Security
-                    </span>
+                    <span class="block text-[10px] font-bold text-slate-400 uppercase tracking-wider mb-1 flex items-center gap-1"><Globe class="w-3 h-3" /> Language</span>
+                    <span class="text-xs font-bold text-slate-900">{{ viewedRecord?.language }}</span>
+                  </div>
+                  <div>
+                    <span class="block text-[10px] font-bold text-slate-400 uppercase tracking-wider mb-1 flex items-center gap-1"><ShieldAlert class="w-3 h-3" /> Security</span>
                     <span :class="['text-[10px] px-2 py-0.5 rounded-md font-bold uppercase inline-block mt-0.5', viewedRecord?.securityClassification === 'Unclassified' ? 'bg-slate-200 text-slate-700' : 'bg-red-100 text-red-700']">
                       {{ viewedRecord?.securityClassification }}
                     </span>
+                  </div>
+                  <div>
+                    <span class="block text-[10px] font-bold text-slate-400 uppercase tracking-wider mb-1 flex items-center gap-1"><Clock class="w-3 h-3" /> Retention</span>
+                    <span class="text-xs font-bold text-slate-900">{{ viewedRecord?.retentionPeriod }}</span>
+                  </div>
+                  <div class="col-span-2 pt-2 border-t border-slate-200">
+                    <span class="block text-[10px] font-bold text-slate-400 uppercase tracking-wider mb-1 flex items-center gap-1"><Trash2 class="w-3 h-3" /> Disposal Action</span>
+                    <span class="text-xs font-bold text-slate-900">{{ viewedRecord?.disposalAction }}</span>
                   </div>
                 </div>
 
                 <div v-if="viewedRecord?.indices && Object.keys(viewedRecord.indices).length > 0" class="p-5 bg-emerald-50 rounded-xl border border-emerald-100 shadow-sm relative overflow-hidden">
                   <div class="border-b border-emerald-200 pb-2 mb-3">
-                     <h4 class="text-[10px] font-bold text-emerald-800 uppercase tracking-widest flex items-center gap-1.5">
-                       <Database class="w-3 h-3" /> Specific Indexing Fields
-                     </h4>
+                     <h4 class="text-[10px] font-bold text-emerald-800 uppercase tracking-widest flex items-center gap-1.5"><Database class="w-3 h-3" /> Specific Indexing Fields</h4>
                   </div>
                   <div class="grid grid-cols-2 gap-4">
                     <div v-for="(val, key) in viewedRecord.indices" :key="key">
                       <span class="block text-[9px] font-bold text-emerald-600/80 uppercase tracking-wider mb-1">{{ key }}</span>
-                      <span class="text-xs font-bold text-slate-900 bg-white px-2 py-1 rounded border border-emerald-100 block">{{ val || 'N/A' }}</span>
+                      <span class="text-xs font-bold text-slate-900 bg-white px-2 py-1 rounded border border-emerald-100 block truncate">{{ val || 'N/A' }}</span>
                     </div>
                   </div>
                 </div>
 
                 <div>
                   <div class="flex items-center justify-between mb-2 mt-4">
-                    <h4 class="text-[10px] font-bold text-slate-400 uppercase tracking-widest flex items-center gap-1.5">
-                      <FileText class="w-3.5 h-3.5" /> Document Preview
-                    </h4>
+                    <h4 class="text-[10px] font-bold text-slate-400 uppercase tracking-widest flex items-center gap-1.5"><FileText class="w-3.5 h-3.5" /> Document Preview</h4>
                   </div>
                   <div class="w-full h-[300px] bg-slate-100 border border-slate-200 rounded-xl flex items-center justify-center">
                     <div class="text-center">
@@ -247,9 +243,7 @@
                   <ExternalLink class="w-3.5 h-3.5" /> Full Details
                 </button>
                 <div class="flex gap-2">
-                  <button class="px-4 py-2 bg-emerald-600 rounded-lg text-xs font-bold text-white hover:bg-emerald-700">
-                    Edit
-                  </button>
+                  <button class="px-4 py-2 bg-emerald-600 rounded-lg text-xs font-bold text-white hover:bg-emerald-700">Edit Metadata</button>
                 </div>
               </div>
 
@@ -266,11 +260,13 @@ import { ref, computed } from 'vue';
 import { useRouter } from 'vue-router';
 import { 
   Plus, Download, Search, Filter, Eye, Edit2, Trash2, Archive, 
-  X, FileText, Maximize2, Building2, Calendar, ShieldAlert, 
-  Clock, Briefcase, FolderArchive, Database, AlignLeft, UserCircle, ExternalLink 
+  X, FileText, Building2, Calendar, ShieldAlert, Clock, 
+  Briefcase, FolderArchive, Database, AlignLeft, UserCircle, 
+  ExternalLink, Globe, AlertOctagon 
 } from 'lucide-vue-next';
 import AddRecordModal from '@/components/modals/AddRecordModal.vue';
-import DataTable from '@/components/DataTable.vue';
+import DataTable from '@/components/DataTable.vue'; 
+
 const router = useRouter();
 const isAddModalOpen = ref(false);
 const isViewPanelOpen = ref(false);
@@ -313,39 +309,86 @@ const statusDotColors: Record<string, string> = {
   'Disposed': 'bg-slate-400' 
 };
 
-// --- MOCK DATA ---
+// --- REALISTIC ERMS MOCK DATA GENERATOR ---
 const generateMockData = (count: number) => {
   const records = [];
-  const hierarchy = {
-    'Administrative': { series: ['Memoranda', 'Agency Issuances'], indices: ['Memo Number', 'Subject Matter'] },
-    'Finance': { series: ['Disbursement Vouchers', 'Purchase Orders'], indices: ['Voucher Number', 'Amount (PHP)'] },
-    'Human Resources': { series: ['201 Files', 'Leave Applications'], indices: ['Employee ID', 'Name'] }
+  
+  const hierarchyConfig: any = {
+    'Administrative': {
+      'Memoranda': { titles: ['Memo on Health Protocols', 'Notice of Mancom Meeting', 'Internal Audit Guidelines', 'Holiday Work Schedule'], idxNames: ['Memo Number', 'Subject Matter'] },
+      'Agency Issuances': { titles: ['Department Order No. 12', 'Office Circular 2026', 'Advisory on Procurement', 'Policy on Remote Work'], idxNames: ['Issuance Number', 'Issuance Type'] }
+    },
+    'Finance': {
+      'Disbursement Vouchers': { titles: ['Payment for IT Equipment', 'Travel Reimbursement - March', 'Utility Bills Payment', 'Consultancy Fee Payment'], idxNames: ['Voucher Number', 'Amount (PHP)', 'Payee Name'] },
+      'Purchase Orders': { titles: ['PO for Lenovo Laptops', 'PO for Office Chairs', 'PO for Printer Ink', 'PO for Network Switch'], idxNames: ['PO Number', 'Supplier / Vendor'] }
+    },
+    'Human Resources': {
+      '201 Files (Personnel)': { titles: ['201 File - Santos, Maria', '201 File - Reyes, Juan', '201 File - Cruz, Pedro', '201 File - Aquino, Jose'], idxNames: ['Employee ID Number', 'Employee Full Name'] },
+      'Leave Applications': { titles: ['Sick Leave - Santos, M.', 'Vacation Leave - Reyes, J.', 'Maternity Leave - Cruz, A.', 'Emergency Leave - Lim, R.'], idxNames: ['Type of Leave', 'Dates Covered'] }
+    }
   };
+
   const statuses = ['Active', 'Archived'];
+  const securityClasses = ['Unclassified', 'Confidential', 'Secret'];
+  const retentions = ['1 Year', '3 Years', '5 Years', '10 Years', 'Permanent'];
+  const disposals = ['Archival (Transfer to NAP)', 'Destruction', 'Permanent In-House'];
+  const offices = ['Office of the Director', 'Finance Division', 'HR Department', 'Admin Service', 'IT Unit'];
+  const authors = ['Juan Dela Cruz', 'Maria Santos', 'Pedro Penduko', 'System Admin'];
 
   for (let i = 1; i <= count; i++) {
-    const classes = Object.keys(hierarchy);
-    const selectedClass = classes[Math.floor(Math.random() * classes.length)];
+    const year = 2025 + Math.floor(Math.random() * 2);
+    
+    const classes = Object.keys(hierarchyConfig);
+    const selectedClass = classes[Math.floor(Math.random() * classes.length)] as string;
+    
+    const seriesKeys = Object.keys(hierarchyConfig[selectedClass]);
+    const selectedSeries = seriesKeys[Math.floor(Math.random() * seriesKeys.length)] as string;
+    
+    const titleOptions = hierarchyConfig[selectedClass][selectedSeries].titles;
+    const docTitle = titleOptions[Math.floor(Math.random() * titleOptions.length)] as string;
+
+    const indicesConfig = hierarchyConfig[selectedClass][selectedSeries].idxNames;
+    const generatedIndices: any = {};
+    
+    indicesConfig.forEach((idxName: string) => {
+      if (idxName.includes('Number') || idxName.includes('ID')) {
+        generatedIndices[idxName] = `${year}-${String(Math.floor(Math.random() * 9999)).padStart(4, '0')}`;
+      } else if (idxName.includes('Amount')) {
+        generatedIndices[idxName] = (Math.random() * 50000 + 1000).toFixed(2);
+      } else if (idxName.includes('Name') || idxName.includes('Supplier')) {
+        generatedIndices[idxName] = ['Tech Corp Inc.', 'Office Supplies Co.', 'Juan Dela Cruz', 'Maria Santos'][Math.floor(Math.random() * 4)] as string;
+      } else if (idxName.includes('Type') || idxName.includes('Subject')) {
+        generatedIndices[idxName] = 'Standard Routine Document';
+      } else if (idxName.includes('Date')) {
+        generatedIndices[idxName] = `March ${Math.floor(Math.random() * 30) + 1}, ${year}`;
+      } else {
+        generatedIndices[idxName] = `Data for ${idxName}`;
+      }
+    });
+
     records.push({
-      referenceNo: `REF-2026-${String(i).padStart(4, '0')}`,
-      title: `Document ${i}`,
-      description: 'Abstract summary of the electronic record content.',
+      referenceNo: `REF-${year}-${String(i).padStart(4, '0')}`,
+      title: docTitle,
+      description: `This is an official electronic record pertaining to the ${selectedSeries.toLowerCase()} under the ${selectedClass} classification. Scanned and verified for archival.`,
       classification: selectedClass,
-      recordSeries: hierarchy[selectedClass as keyof typeof hierarchy].series[0],
-      originatingOffice: 'Regional Office',
-      creationDate: `2026-03-22`,
-      securityClassification: 'Unclassified',
-      retentionPeriod: '5 Years',
-      fileSize: `1.2 MB`,
-      status: statuses[Math.floor(Math.random() * statuses.length)],
-      createdBy: 'Juan Dela Cruz',
-      indices: { 'Sample Key': 'Sample Value' }
+      recordSeries: selectedSeries,
+      originatingOffice: offices[Math.floor(Math.random() * offices.length)] as string,
+      author: authors[Math.floor(Math.random() * authors.length)] as string,
+      creationDate: `${year}-03-${String(Math.floor(Math.random() * 28) + 1).padStart(2, '0')}`,
+      language: Math.random() > 0.8 ? 'Filipino' : 'English',
+      securityClassification: securityClasses[Math.floor(Math.random() * securityClasses.length)] as string,
+      isVital: Math.random() > 0.85 ? 'Yes' : 'No',
+      retentionPeriod: retentions[Math.floor(Math.random() * retentions.length)] as string,
+      disposalAction: disposals[Math.floor(Math.random() * disposals.length)] as string,
+      fileSize: `${(Math.random() * 15 + 0.1).toFixed(1)} MB`,
+      status: statuses[Math.floor(Math.random() * statuses.length)] as string,
+      indices: generatedIndices
     });
   }
   return records;
 };
 
-const allRecords = ref(generateMockData(20));
+const allRecords = ref(generateMockData(25));
 
 const filteredRecords = computed(() => {
   return allRecords.value.filter(record => {

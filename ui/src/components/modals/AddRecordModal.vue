@@ -66,37 +66,44 @@
               <div>
                 <label class="block text-[9px] font-bold text-slate-500 uppercase mb-1 tracking-wider">Document Title</label>
                 <div class="relative">
-                  <Type class="absolute left-3 top-2 text-slate-400" :size="14" />
+                  <Type class="absolute left-3 top-2.5 text-slate-400" :size="14" />
                   <input v-model="docName" type="text" class="form-input text-xs" placeholder="Record name..." />
                 </div>
               </div>
               <div>
                 <label class="block text-[9px] font-bold text-slate-500 uppercase mb-1 tracking-wider">Abstract / Description</label>
                 <div class="relative">
-                  <AlignLeft class="absolute left-3 top-2 text-slate-400" :size="14" />
-                  <textarea v-model="description" rows="2" class="form-input pl-9 text-xs resize-none" placeholder="Brief summary..."></textarea>
+                  <AlignLeft class="absolute left-3 top-2.5 text-slate-400" :size="14" />
+                  <textarea v-model="description" rows="2" class="form-input pl-9 text-xs resize-none" placeholder="Brief summary of the record..."></textarea>
                 </div>
               </div>
             </div>
           </section>
 
           <section class="space-y-3.5">
-            <h2 class="text-[9px] font-bold text-emerald-600 uppercase tracking-widest border-b border-emerald-100 pb-1.5">3. Classification & Indexing</h2>
+            <h2 class="text-[9px] font-bold text-emerald-600 uppercase tracking-widest border-b border-emerald-100 pb-1.5">3. Classification & Record Series</h2>
             <div class="grid grid-cols-2 gap-3.5">
               <div>
-                <label class="block text-[9px] font-bold text-emerald-600 uppercase mb-1 tracking-wider">Classification</label>
+                <label class="block text-[9px] font-bold text-emerald-600 uppercase mb-1 tracking-wider flex items-center justify-between">
+                  Classification
+                  <Loader2 v-if="isLoadingHierarchy" class="animate-spin text-emerald-500 w-3 h-3" />
+                </label>
                 <div class="relative">
-                  <Briefcase class="absolute left-3 top-2 text-emerald-500" :size="14" />
-                  <select v-model="selectedClassification" class="form-input pl-9 bg-emerald-50/20 border-emerald-100 cursor-pointer text-xs font-medium">
-                    <option value="" disabled>Select...</option>
+                  <Briefcase class="absolute left-3 top-2.5 text-emerald-500" :size="14" />
+                  <select 
+                    v-model="selectedClassification" 
+                    :disabled="isLoadingHierarchy"
+                    class="form-input pl-9 bg-emerald-50/20 border-emerald-100 cursor-pointer text-xs font-medium disabled:opacity-60"
+                  >
+                    <option value="" disabled>{{ isLoadingHierarchy ? 'Loading Classifications...' : 'Select...' }}</option>
                     <option v-for="(_, key) in recordHierarchy" :key="key" :value="key">{{ key }}</option>
                   </select>
                 </div>
               </div>
               <div>
-                <label class="block text-[9px] font-bold text-emerald-600 uppercase mb-1 tracking-wider">Record Series</label>
+                <label class="block text-[9px] font-bold text-emerald-600 uppercase mb-1 tracking-wider">Record Series (RDA)</label>
                 <div class="relative">
-                  <FolderArchive class="absolute left-3 top-2" :class="selectedClassification ? 'text-emerald-500' : 'text-slate-300'" :size="14" />
+                  <FolderArchive class="absolute left-3 top-2.5" :class="selectedClassification ? 'text-emerald-500' : 'text-slate-300'" :size="14" />
                   <select v-model="selectedSeries" :disabled="!selectedClassification" class="form-input pl-9 text-xs font-medium disabled:bg-slate-50 disabled:text-slate-400">
                     <option value="" disabled>Select Series...</option>
                     <option v-for="series in availableRecordSeries" :key="series" :value="series">{{ series }}</option>
@@ -108,13 +115,13 @@
             <div v-if="selectedSeries" class="p-3 bg-slate-50 border border-slate-200 rounded space-y-3 animate-in fade-in slide-in-from-top-1">
               <div class="flex items-center gap-1.5 border-b border-slate-200 pb-1.5">
                 <Database class="text-slate-400" :size="12" />
-                <h3 class="text-[9px] font-bold text-slate-600 uppercase">Index Fields: {{ selectedSeries }}</h3>
+                <h3 class="text-[9px] font-bold text-slate-600 uppercase tracking-wider">Index Fields: {{ selectedSeries }}</h3>
               </div>
               <div class="grid grid-cols-2 gap-3">
                 <div v-for="field in currentDataTemplate" :key="field.key">
                   <label class="block text-[9px] font-bold text-slate-500 uppercase mb-1">{{ field.label }}</label>
                   <div class="relative">
-                    <component :is="field.icon" class="absolute left-3 top-2 text-slate-400" :size="14" />
+                    <component :is="field.icon" class="absolute left-3 top-2.5 text-slate-400" :size="14" />
                     <input v-model="manualIndices[field.key]" :type="field.type" class="form-input pl-9 text-xs py-1.5" />
                   </div>
                 </div>
@@ -123,33 +130,91 @@
           </section>
 
           <section class="space-y-3.5 pb-4">
-            <h2 class="text-[9px] font-bold text-slate-400 uppercase tracking-widest border-b border-slate-100 pb-1.5">4. ERMS Compliance</h2>
+            <h2 class="text-[9px] font-bold text-slate-400 uppercase tracking-widest border-b border-slate-100 pb-1.5">4. NAP ERMS Compliance Metadata</h2>
             <div class="grid grid-cols-2 gap-3.5">
               <div>
                 <label class="block text-[9px] font-bold text-slate-500 uppercase mb-1 tracking-wider">Originating Office</label>
-                <input v-model="originatingOffice" type="text" class="form-input text-xs" />
+                <div class="relative">
+                  <Building2 class="absolute left-3 top-2.5 text-slate-400" :size="14" />
+                  <input v-model="originatingOffice" type="text" class="form-input text-xs pl-9" placeholder="Department/Unit" />
+                </div>
               </div>
               <div>
-                <label class="block text-[9px] font-bold text-slate-500 uppercase mb-1 tracking-wider">Creation Date</label>
-                <input v-model="creationDate" type="date" class="form-input text-xs cursor-pointer" />
+                <label class="block text-[9px] font-bold text-slate-500 uppercase mb-1 tracking-wider">Author / Creator</label>
+                <div class="relative">
+                  <User class="absolute left-3 top-2.5 text-slate-400" :size="14" />
+                  <input v-model="author" type="text" class="form-input text-xs pl-9" placeholder="Person/Position" />
+                </div>
               </div>
             </div>
             <div class="grid grid-cols-2 gap-3.5">
               <div>
-                <label class="block text-[9px] font-bold text-slate-500 uppercase mb-1 tracking-wider">Security</label>
-                <select v-model="securityClassification" class="form-input text-xs">
-                  <option>Unclassified</option>
-                  <option>Confidential</option>
-                  <option>Secret</option>
-                </select>
+                <label class="block text-[9px] font-bold text-slate-500 uppercase mb-1 tracking-wider">Creation Date</label>
+                <div class="relative">
+                  <Calendar class="absolute left-3 top-2.5 text-slate-400" :size="14" />
+                  <input v-model="creationDate" type="date" class="form-input text-xs pl-9 cursor-pointer" />
+                </div>
               </div>
               <div>
-                <label class="block text-[9px] font-bold text-slate-500 uppercase mb-1 tracking-wider">Retention</label>
-                <select v-model="retentionPeriod" class="form-input text-xs">
-                  <option>1 Year</option>
-                  <option>5 Years</option>
-                  <option>Permanent</option>
-                </select>
+                <label class="block text-[9px] font-bold text-slate-500 uppercase mb-1 tracking-wider">Language</label>
+                <div class="relative">
+                  <Globe class="absolute left-3 top-2.5 text-slate-400" :size="14" />
+                  <select v-model="language" class="form-input text-xs pl-9 cursor-pointer">
+                    <option>English</option>
+                    <option>Filipino</option>
+                    <option>Bilingual (Eng/Fil)</option>
+                  </select>
+                </div>
+              </div>
+            </div>
+            <div class="grid grid-cols-2 gap-3.5">
+              <div>
+                <label class="block text-[9px] font-bold text-slate-500 uppercase mb-1 tracking-wider">Security Classification</label>
+                <div class="relative">
+                  <ShieldAlert class="absolute left-3 top-2.5 text-slate-400" :size="14" />
+                  <select v-model="securityClassification" class="form-input text-xs pl-9 cursor-pointer">
+                    <option>Unclassified</option>
+                    <option>Confidential</option>
+                    <option>Secret</option>
+                    <option>Top Secret</option>
+                  </select>
+                </div>
+              </div>
+              <div>
+                <label class="block text-[9px] font-bold text-amber-600 uppercase mb-1 tracking-wider">Vital Record</label>
+                <div class="relative">
+                  <AlertOctagon class="absolute left-3 top-2.5 text-amber-500" :size="14" />
+                  <select v-model="isVital" class="form-input text-xs pl-9 cursor-pointer border-amber-200 focus:border-amber-500 bg-amber-50/30 text-amber-900 font-medium">
+                    <option value="No">No - Non-Vital</option>
+                    <option value="Yes">Yes - Vital Record</option>
+                  </select>
+                </div>
+              </div>
+            </div>
+            <div class="grid grid-cols-2 gap-3.5">
+              <div>
+                <label class="block text-[9px] font-bold text-slate-500 uppercase mb-1 tracking-wider">Retention Period (GRDS)</label>
+                <div class="relative">
+                  <Clock class="absolute left-3 top-2.5 text-slate-400" :size="14" />
+                  <select v-model="retentionPeriod" class="form-input text-xs pl-9 cursor-pointer">
+                    <option>1 Year</option>
+                    <option>3 Years</option>
+                    <option>5 Years</option>
+                    <option>10 Years</option>
+                    <option>Permanent</option>
+                  </select>
+                </div>
+              </div>
+              <div>
+                <label class="block text-[9px] font-bold text-slate-500 uppercase mb-1 tracking-wider">Disposal Action</label>
+                <div class="relative">
+                  <Trash2 class="absolute left-3 top-2.5 text-slate-400" :size="14" />
+                  <select v-model="disposalAction" class="form-input text-xs pl-9 cursor-pointer">
+                    <option>Archival (Transfer to NAP)</option>
+                    <option>Destruction</option>
+                    <option>Permanent In-House</option>
+                  </select>
+                </div>
               </div>
             </div>
           </section>
@@ -162,7 +227,7 @@
             </span>
           </div>
           <div class="flex-1 relative flex items-center justify-center">
-            <iframe v-if="previewUrl" :src="previewUrl" class="w-full h-full border-none"></iframe>
+            <iframe v-if="previewUrl" :src="previewUrl" class="w-full h-full border-none shadow-inner"></iframe>
             <div v-else class="text-center opacity-40">
               <FileText :size="32" class="mx-auto text-slate-300 mb-2" />
               <p class="text-[10px] text-slate-500 font-bold uppercase tracking-wider">No document uploaded</p>
@@ -175,11 +240,11 @@
         <button @click="$emit('close')" class="px-5 py-1.5 text-[11px] font-bold text-slate-500 hover:text-slate-800 transition-all">Cancel</button>
         <button 
           @click="saveRecord" 
-          :disabled="!selectedFile" 
+          :disabled="!selectedFile || isLoadingHierarchy" 
           class="px-8 py-1.5 bg-emerald-600 text-white rounded shadow-lg shadow-emerald-200 font-bold text-[11px] hover:bg-emerald-700 disabled:bg-slate-300 disabled:shadow-none transition-all flex items-center gap-1.5"
         >
           <CheckCircle2 :size="14" />
-          Save Record
+          Save ERMS Record
         </button>
       </div>
 
@@ -188,53 +253,110 @@
 </template>
 
 <script setup lang="ts">
-import { ref, watch, computed, reactive } from 'vue';
+import { ref, watch, computed, reactive, onMounted } from 'vue';
 import { 
   X, UploadCloud, FileText, Type, CheckCircle2, 
   FolderArchive, Building2, Calendar, ShieldAlert, Clock, AlignLeft,
-  Database, Hash, Briefcase, AlertCircle, Eye, Lock
+  Database, Hash, Briefcase, Eye, User, Globe, AlertOctagon, Trash2,
+  Loader2 // Imported Loader icon
 } from 'lucide-vue-next';
 
 const emit = defineEmits(['close', 'saved']);
 
-// State
+// --- ICON MAPPER ---
+// Since Database will return strings like "Hash" or "Type", we need to map them back to actual Vue components
+const iconMap: Record<string, any> = {
+  'Hash': Hash,
+  'Type': Type,
+  'FileText': FileText,
+  'Database': Database,
+  'Building2': Building2,
+  'Calendar': Calendar
+};
+
+// File State
 const fileInput = ref<HTMLInputElement | null>(null);
 const selectedFile = ref<File | null>(null);
 const previewUrl = ref<string | null>(null);
 const isDragging = ref(false);
 
+// Metadata State
 const docName = ref('');
 const description = ref('');
 const originatingOffice = ref('');
+const author = ref('');
 const creationDate = ref('');
+const language = ref('English');
 const securityClassification = ref('Unclassified');
+const isVital = ref('No');
 const retentionPeriod = ref('1 Year');
+const disposalAction = ref('Destruction');
 
-const recordHierarchy = {
-  'Administrative': {
-    'Memoranda': [{ key: 'memoNo', label: 'Memo Number', type: 'text', icon: Hash }],
-    'Agency Issuances': [{ key: 'issuanceNo', label: 'Issuance Number', type: 'text', icon: Hash }]
-  },
-  'Finance': {
-    'Disbursement Vouchers': [{ key: 'voucherNo', label: 'DV Number', type: 'text', icon: Hash }],
-    'Purchase Orders': [{ key: 'poNo', label: 'PO Number', type: 'text', icon: Hash }]
+// --- DATABASE FETCHING LOGIC ---
+const recordHierarchy = ref<any>({});
+const isLoadingHierarchy = ref(true);
+
+const fetchHierarchyFromDB = async () => {
+  isLoadingHierarchy.value = true;
+  try {
+    // SIMULATE DATABASE API CALL (1.5 seconds delay)
+    await new Promise(resolve => setTimeout(resolve, 1500));
+    
+    // MOCK RESPONSE FROM DATABASE
+    // Note how "icon" is now a string name (iconName) just like JSON in a real DB
+    recordHierarchy.value = {
+      'Administrative': {
+        'Memoranda': [{ key: 'memoNo', label: 'Memo Number', type: 'text', iconName: 'Hash' }],
+        'Agency Issuances': [{ key: 'issuanceNo', label: 'Issuance Number', type: 'text', iconName: 'Hash' }]
+      },
+      'Finance': {
+        'Disbursement Vouchers': [{ key: 'voucherNo', label: 'DV Number', type: 'text', iconName: 'Hash' }],
+        'Purchase Orders': [{ key: 'poNo', label: 'PO Number', type: 'text', iconName: 'Hash' }]
+      },
+      'Human Resources': {
+        '201 Files (Personnel)': [
+          { key: 'employeeId', label: 'Employee ID Number', type: 'text', iconName: 'Hash' },
+          { key: 'employeeName', label: 'Employee Full Name', type: 'text', iconName: 'Type' }
+        ],
+        'Leave Applications': [
+          { key: 'leaveType', label: 'Type of Leave', type: 'text', iconName: 'FileText' },
+          { key: 'datesCovered', label: 'Dates Covered', type: 'text', iconName: 'Calendar' }
+        ]
+      }
+    };
+  } catch (error) {
+    console.error("Failed to load hierarchy from database:", error);
+    alert("Error fetching database classifications.");
+  } finally {
+    isLoadingHierarchy.value = false;
   }
 };
+
+// Call the DB fetch when the modal mounts
+onMounted(() => {
+  fetchHierarchyFromDB();
+});
 
 const selectedClassification = ref('');
 const selectedSeries = ref('');
 const manualIndices = reactive<Record<string, string | number>>({});
 
+// Update Computeds to use reactive recordHierarchy
 const availableRecordSeries = computed(() => {
-  if (!selectedClassification.value) return [];
-  // @ts-ignore
-  return Object.keys(recordHierarchy[selectedClassification.value] || {});
+  if (!selectedClassification.value || !recordHierarchy.value) return [];
+  return Object.keys(recordHierarchy.value[selectedClassification.value] || {});
 });
 
 const currentDataTemplate = computed(() => {
-  if (!selectedClassification.value || !selectedSeries.value) return [];
-  // @ts-ignore
-  return recordHierarchy[selectedClassification.value][selectedSeries.value] || [];
+  if (!selectedClassification.value || !selectedSeries.value || !recordHierarchy.value) return [];
+  
+  const rawFields = recordHierarchy.value[selectedClassification.value][selectedSeries.value] || [];
+  
+  // Map the string iconName from DB back into actual Lucide Vue components
+  return rawFields.map((field: any) => ({
+    ...field,
+    icon: iconMap[field.iconName] || FileText // Fallback to FileText if name is missing/wrong
+  }));
 });
 
 watch(selectedClassification, () => { selectedSeries.value = ''; });
@@ -245,21 +367,46 @@ watch(selectedSeries, (newSeries) => {
 });
 
 const handleFileSelect = (e: any) => { if (e.target.files[0]) processFile(e.target.files[0]); };
+const onDrop = (e: DragEvent) => {
+  isDragging.value = false;
+  if (e.dataTransfer?.files[0]) processFile(e.dataTransfer.files[0]);
+};
+
 const processFile = (file: File) => {
   selectedFile.value = file;
   docName.value = file.name.replace(/\.[^/.]+$/, "");
+  if (previewUrl.value) URL.revokeObjectURL(previewUrl.value);
   previewUrl.value = URL.createObjectURL(file);
 };
-const removeFile = () => { selectedFile.value = null; previewUrl.value = null; };
-const saveRecord = () => { alert('Saved!'); emit('close'); };
+const removeFile = () => { 
+  selectedFile.value = null; 
+  if (previewUrl.value) URL.revokeObjectURL(previewUrl.value);
+  previewUrl.value = null; 
+};
 
-const onDrop = (e: DragEvent) => {
-  isDragging.value = false;
-  // Kukunin natin yung file galing sa dataTransfer ng drag event
-  const file = e.dataTransfer?.files[0];
-  if (file) {
-    processFile(file);
-  }
+const saveRecord = () => { 
+  const payload = {
+    file: selectedFile.value,
+    title: docName.value,
+    description: description.value,
+    classification: selectedClassification.value,
+    series: selectedSeries.value,
+    indices: { ...manualIndices },
+    ermsCompliance: {
+      originatingOffice: originatingOffice.value,
+      author: author.value,
+      creationDate: creationDate.value,
+      language: language.value,
+      security: securityClassification.value,
+      vitalRecord: isVital.value,
+      retention: retentionPeriod.value,
+      disposal: disposalAction.value
+    }
+  };
+  console.log("NAP ERMS Payload (to Database):", payload);
+  alert('ERMS Record Indexed Successfully!'); 
+  emit('saved', payload);
+  emit('close'); 
 };
 </script>
 
